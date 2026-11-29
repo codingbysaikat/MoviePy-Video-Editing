@@ -1,6 +1,6 @@
 # MoviePy Position Animation
 
-Reusable **MoviePy 2.x** helpers that move any clip between points with easing and delay, so each animation in your editing file is one line.
+Reusable **MoviePy 2.x** helpers that move any clip between points with easing and delay: **move from A to B**, **follow a path**, **slide in**, **slide out** and **center**, each in one line.
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![MoviePy](https://img.shields.io/badge/moviepy-2.x-orange)
@@ -29,107 +29,19 @@ Reusable **MoviePy 2.x** helpers that move any clip between points with easing a
 pip install "moviepy>=2.0"
 ```
 
-Check your version with `python -c "import moviepy; print(moviepy.__version__)"`. This module uses MoviePy 2.x names such as `with_position`. On 1.x it will not work.
-
 ---
 
 ## Adding the Module to Your Project
 
-Choose the option that matches how your project is organized.
-
-### Option A: Single file next to your script (simplest)
-
-Copy `position_animation.py` into the same folder as your main editing file.
+Copy `position_animation.py` into the same folder as your main editing file. No installation is needed.
 
 ```
 my-video-project/
-├── main.py                  ← your editing file
-└── position_animation.py    ← copied module
+├── main.py                 ← your editing file
+└── position_animation.py   ← this module
 ```
 
 Then in `main.py`:
-
-```python
-from position_animation import animate_position
-```
-
-### Option B: Inside a package folder (recommended for many modules)
-
-Keep all your tools in one package, grouped by module and feature. Each feature folder holds its code, docs and example together.
-
-```
-my-video-project/
-├── main.py
-└── moviekit/
-    ├── __init__.py
-    └── animation/
-        ├── __init__.py
-        └── position/
-            ├── __init__.py      ← exposes the functions
-            ├── code.py          ← this module (position_animation.py renamed)
-            ├── docs.md          ← this README
-            └── example.py
-```
-
-The `__init__.py` files can be empty, except the one in `position/`, which re-exports the functions so the import path stays short:
-
-```python
-# moviekit/animation/position/__init__.py
-from .code import (
-    animate_position, animate_path,
-    slide_in, slide_out,
-    center_x, center_y,
-    EASINGS,
-)
-```
-
-Then in `main.py`:
-
-```python
-from moviekit.animation.position import animate_position, slide_in
-```
-
-Run `main.py` from the `my-video-project` folder so Python can find `moviekit`.
-
-### Option C: Clone once, reuse in every project
-
-Keep your tools in one Git repository and use them from any video project on your computer.
-
-```bash
-git clone https://github.com/<your-username>/moviekit.git
-cd moviekit
-pip install -e .
-```
-
-`pip install -e .` needs a minimal `pyproject.toml` in the repository root:
-
-```toml
-[project]
-name = "moviekit"
-version = "0.1.0"
-dependencies = ["moviepy>=2.0"]
-
-[build-system]
-requires = ["setuptools"]
-build-backend = "setuptools.build_meta"
-```
-
-After this, `from moviekit.animation.position import animate_position` works from any folder, and edits you make in the repository apply immediately (editable install).
-
-### Check that it works
-
-```python
-from moviekit.animation.position import EASINGS   # or: from position_animation import EASINGS
-print(list(EASINGS))
-```
-
-You should see the six easing names, from `linear` to `ease_out_back`. If you get `ModuleNotFoundError`, run the script from the project root, or confirm the folder names match the import path.
-
----
-
-## Quick Start
-
-Once the module is added, import what you need. The examples below use the Option A path (`position_animation`); for Options B and C use `moviekit.animation.position` instead.
 
 ```python
 from position_animation import (
@@ -140,10 +52,24 @@ from position_animation import (
 )
 ```
 
+Run your script from the `my-video-project` folder. If you get `ModuleNotFoundError: position_animation`, the file is not in the same folder as the script you are running.
+
+---
+
+## Quick Start
+
+```python
+box   = animate_position(box, (0, 300), (500, 300), duration=1.2)   # move from A to B
+dot   = animate_path(dot, [(0, 0), (500, 0), (500, 400)])           # follow a path
+title = slide_in(title, end_pos=(100, 300), frame_size=(W, H))      # enter from off-screen
+title = slide_out(title, start_pos=(100, 300), frame_size=(W, H))   # leave the screen
+x = center_x(box, W)                                                # horizontal center
+```
+
 | Name | What it does |
 | --- | --- |
 | `animate_position` | Moves a clip from point A to point B. |
-| `animate_path` | Moves a clip through three or more points in order. |
+| `animate_path` | Moves a clip through two or more points in order. |
 | `slide_in` | Brings a clip in from off-screen to a target position. |
 | `slide_out` | Sends a clip from its position off-screen. |
 | `center_x`, `center_y` | Return the pixel position that centers a clip in the frame. |
@@ -228,6 +154,8 @@ An easing function takes progress `p` (0 to 1) and returns adjusted progress. It
 To add your own, put a new entry in the `EASINGS` dictionary. It must accept `p` and return a number.
 
 ```python
+from position_animation import EASINGS
+
 EASINGS["ease_in_quad"] = lambda p: p ** 2
 ```
 
@@ -273,13 +201,13 @@ The helpers cover the most common cases so you don't compute off-screen position
 | `center_x` | `center_x(clip, frame_width)` | `(frame_width - clip.w) / 2` |
 | `center_y` | `center_y(clip, frame_height)` | `(frame_height - clip.h) / 2` |
 
-`from_side` and `to_side` accept `"left"`, `"right"`, `"top"` and `"bottom"`. `frame_size` is `(W, H)` of your final video. The off-screen start uses the clip's own width or height, so the clip is never partly visible at frame 0.
+`from_side` and `to_side` accept `"left"`, `"right"`, `"top"` and `"bottom"`. `frame_size` is `(W, H)` of your final video. The off-screen position uses the clip's own width or height, so the clip is never partly visible when it is off-screen.
 
 ---
 
 ## Examples
 
-A full scene using the module from your main editing file:
+### A full scene
 
 ```python
 from moviepy import ColorClip, TextClip, CompositeVideoClip
@@ -315,13 +243,31 @@ dot = ColorClip(size=(30, 30), color=(80, 200, 255), duration=6)
 dot = animate_path(dot, [(50, 50), (1200, 50), (1200, 650), (50, 650)],
                    duration_per_segment=1.5)
 
-final = CompositeVideoClip([bg, box, title, dot])
+# 4. Green bar leaves to the right after 4 seconds
+bar = ColorClip(size=(200, 100), color=(0, 255, 0), duration=6)
+bar = slide_out(bar, start_pos=(100, 500), frame_size=(W, H),
+                to_side="right", duration=1.0, delay=4.0)
+
+final = CompositeVideoClip([bg, box, title, dot, bar])
 final.write_videofile("output.mp4", fps=30)
 ```
 
-The module also has a built-in demo: running `python position_animation.py` renders a short video, `demo.mp4`.
-
 To stagger several clips, give each a slightly larger `delay`, for example 0.0, 0.2 and 0.4 seconds.
+
+### Combine with opacity animation
+
+Position and opacity animations are independent, so apply both in any order:
+
+```python
+from position_animation import slide_in
+from opacity_animation import fade_in, pulse_opacity
+
+title = slide_in(title, end_pos=(100, 300), frame_size=(W, H), from_side="left")
+title = fade_in(title, duration=0.8)
+title = pulse_opacity(title, min_opacity=0.5, speed=1.2, delay=2.0)
+```
+
+The title slides in while fading in, then starts pulsing two seconds after the clip starts. Opacity effects show in the exported video only when the clip is placed over a background, as in the full scene above.
 
 ---
 
@@ -331,7 +277,8 @@ To stagger several clips, give each a slightly larger `delay`, for example 0.0, 
 
 - **`t` starts at the clip's own beginning.** After `.with_start(2)`, `t = 0` happens at second 2 of the final video, so `delay` is relative to the clip.
 - **Positions are pixel numbers.** Strings like `"center"` don't work in a position function. Use `center_x` and `center_y`.
-- **Give every clip a duration.** Set it on the clip, as in the examples, so the final video has a defined length.
+- **Give every clip a duration** before rendering, as in the examples.
+- **Put the background first.** In `CompositeVideoClip([bg, ...])` the first clip sets the frame size, so use a background of your video size (`W`, `H`) there, and keep `frame_size=(W, H)` the same.
 - **Off-screen values are fine.** Negative values or values beyond the frame are how slide effects work.
 - **Fonts.** `TextClip` in MoviePy 2.x needs a valid `font`; a path to a `.ttf` file is the most reliable.
 - **Version.** The module uses 2.x names (`with_position`). In 1.x the equivalent is `set_position`.
@@ -353,4 +300,5 @@ To stagger several clips, give each a slightly larger `delay`, for example 0.0, 
 | Snappy pop-in | `duration` 0.3 to 0.5 with `ease_out` |
 | Slow, soft move | Larger `duration` with `ease_in_out` |
 | Playful landing | `easing="ease_out_back"` |
+| Leave the screen | `slide_out(..., to_side="bottom")` |
 | New motion curve | Add a function to `EASINGS` |
